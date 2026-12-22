@@ -115,7 +115,7 @@ for await (const event of maestroProvider({
 | --- | --- | --- |
 | DeepSeek V4 | `deepseek-v4-pro`, `deepseek-flash` (V4.1 Flash; native vision; legacy id `deepseek-v4-flash` still accepted) | `DEEPSEEK_API_KEY` |
 | Moonshot Kimi | `kimi-k3`, `kimi-k2.7-code` | `MOONSHOT_API_KEY` |
-| Zhipu GLM | `glm-5.3`, `glm-5.2`, `glm-5.3-flash` | `GLM_API_KEY` |
+| Zhipu GLM | `glm-5.4`, `glm-5.3`, `glm-5.3-flash`, `glm-5.2` | `GLM_API_KEY` |
 
 The model can be selected per call with `model`. Kimi uses
 `https://api.moonshot.ai/v1` by default; set `MOONSHOT_BASE_URL` for the China
@@ -325,7 +325,7 @@ compressor uses the active model by default; no separate model is required.
 
 ### Image input
 
-Kimi models and GLM's `glm-5.3-flash` have native vision. For DeepSeek and
+Kimi models and GLM's `glm-5.4`/`glm-5.3-flash` have native vision. For DeepSeek and
 GLM's `glm-5.2`/`glm-5.3` (which cannot see images natively), setting
 `GEMINI_API_KEY` registers a `View` tool backed by the configured Gemini Flash
 model. Supported images are PNG, JPG, WebP, and GIF up to 10 MB.

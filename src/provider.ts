@@ -700,6 +700,7 @@ export function providerForModel(
     throw new Error(`Maestro: unsupported Kimi model '${resolvedModel}'`);
   }
   if (
+    resolvedModel === "glm-5.4" ||
     resolvedModel === "glm-5.3" ||
     resolvedModel === "glm-5.2" ||
     resolvedModel === "glm-5.3-flash"
@@ -816,7 +817,7 @@ export function imageHandlingPrompt(
       "Kimi has native vision: inline images are visible directly, and on-disk images become visible once loaded with `Read`.",
     ].join("\n");
   }
-  if (resolvedModel === "glm-5.3-flash") {
+  if (isVisionCapableGlmModel(resolvedModel)) {
     return [
       "## Image Handling",
       "This GLM model has native vision: inline images are visible directly, and on-disk images become visible once loaded with `Read`.",
