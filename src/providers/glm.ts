@@ -24,7 +24,7 @@ const DEFAULT_GLM_BASE_URL = "https://open.bigmodel.cn/api/paas/v4";
 export const GLM_CONTEXT_WINDOW = 1_000_000;
 
 /**
- * GLM (Zhipu AI) provider for glm-5.2, glm-5.3, and glm-5.3-flash.
+ * GLM (Zhipu AI) provider for glm-5.4, glm-5.3, glm-5.3-flash, and glm-5.2.
  *
  * The API is OpenAI-compatible at `/chat/completions` (bigmodel.cn), so this
  * adapter mirrors `KimiProvider`'s translation shape closely. Key differences,
@@ -34,8 +34,9 @@ export const GLM_CONTEXT_WINDOW = 1_000_000;
  *      — `{"thinking":{"type":"disabled"}}` 400s with "该模型始终思考，不支持关闭思考；
  *      请使用 low、high 或 max。" ("this model always thinks, disabling thinking
  *      is not supported; use low, high, or max"). Unlike Kimi K3 (which has
- *      only one tier), GLM exposes three: `thinking.effort` = low|high|max.
- *   2. Only `glm-5.3-flash` has native vision — it accepts `image_url`
+ *      only one tier), GLM exposes three, selected by the top-level `reasoning_effort` =
+ *      low|high|max. A nested `thinking.effort` is accepted but ignored.
+ *   2. Only `glm-5.4` and `glm-5.3-flash` have native vision — they accept `image_url`
  *      content parts. `glm-5.2` and `glm-5.3` both 400 with
  *      `messages.content.type 参数非法，取值范围 ['text']` on any non-text part,
  *      so image/document blocks degrade to a text placeholder for those two
@@ -99,7 +100,7 @@ interface OpenAIResponse {
 /** True for GLM models whose native vision (`image_url` parts) is verified
  *  against the live API. `glm-5.2` / `glm-5.3` 400 on any non-text part. */
 export function isVisionCapableGlmModel(model: string): boolean {
-  return model === "glm-5.3-flash";
+  return model === "glm-5.4" || model === "glm-5.3-flash";
 }
 
 /** Every currently-shipped GLM 5.x model always thinks and rejects
@@ -107,7 +108,9 @@ export function isVisionCapableGlmModel(model: string): boolean {
  *  `isAlwaysThinkingKimiModel`) in case a future non-thinking GLM model
  *  needs to opt out. */
 export function isAlwaysThinkingGlmModel(model: string): boolean {
-  return model === "glm-5.2" || model === "glm-5.3" || model === "glm-5.3-flash";
+  return (
+    model === "glm-5.4" || model === "glm-5.3" || model === "glm-5.3-flash" || model === "glm-5.2"
+  );
 }
 
 /** Resolve the native context window for a GLM model id. */
@@ -117,7 +120,7 @@ export function contextWindowForGlmModel(model: string): number {
 }
 
 /**
- * Map the SDK's `EffortLevel` to GLM's `thinking.effort` (low|high|max —
+ * Map the SDK's `EffortLevel` to GLM's `reasoning_effort` (low|high|max —
  * confirmed via the live API; `medium` and other strings are silently
  * accepted by the wire but undocumented, so we don't pass them through
  * verbatim). Five maestro tiers collapse onto GLM's three:
@@ -320,7 +323,7 @@ export class GlmProvider implements Provider {
 
 /**
  * Build the JSON request body for both `complete` and `stream` paths. Every
- * GLM 5.x model always thinks (see class docstring) — `thinking.effort` is
+ * GLM 5.x model always thinks (see class docstring) — `reasoning_effort` is
  * unconditionally sent, mapped via `effortForGlm`.
  */
 function buildRequestBody(opts: ProviderCompleteOptions, stream: boolean): Record<string, unknown> {
@@ -329,7 +332,8 @@ function buildRequestBody(opts: ProviderCompleteOptions, stream: boolean): Recor
     model: opts.model,
     messages: translateMessagesToOpenAI(opts.system, opts.messages, visionCapable),
     max_tokens: opts.maxTokens ?? 4096,
-    thinking: { type: "enabled", effort: effortForGlm(opts.effort) },
+    thinking: { type: "enabled" },
+    reasoning_effort: effortForGlm(opts.effort),
   };
   if (opts.tools && opts.tools.length > 0) {
     // v0.1.47: `ProviderToolSchema` IS the OpenAI Chat Completions wire
@@ -523,7 +527,7 @@ function imageBlockToPart(
   if (!visionCapable) {
     return {
       type: "text",
-      text: "[Image attached — not visible to this GLM model; describe it first or use glm-5.3-flash.]",
+      text: "[Image attached — not visible to this GLM model; describe it first or use glm-5.4 or glm-5.3-flash.]",
     };
   }
   if (source.type === "url") {

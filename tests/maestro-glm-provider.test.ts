@@ -97,19 +97,22 @@ describe("GlmProvider.fromEnv", () => {
 
 describe("isAlwaysThinkingGlmModel / isVisionCapableGlmModel / contextWindowForGlmModel", () => {
   test("every shipped GLM 5.x model always thinks", () => {
+    expect(isAlwaysThinkingGlmModel("glm-5.4")).toBe(true);
     expect(isAlwaysThinkingGlmModel("glm-5.3")).toBe(true);
     expect(isAlwaysThinkingGlmModel("glm-5.2")).toBe(true);
     expect(isAlwaysThinkingGlmModel("glm-5.3-flash")).toBe(true);
     expect(isAlwaysThinkingGlmModel("glm-4.6")).toBe(false);
   });
 
-  test("only glm-5.3-flash has native vision", () => {
+  test("glm-5.4 and glm-5.3-flash have native vision", () => {
+    expect(isVisionCapableGlmModel("glm-5.4")).toBe(true);
     expect(isVisionCapableGlmModel("glm-5.3-flash")).toBe(true);
     expect(isVisionCapableGlmModel("glm-5.3")).toBe(false);
     expect(isVisionCapableGlmModel("glm-5.2")).toBe(false);
   });
 
   test("every GLM 5.x model shares the 1M context window; unknown ids throw", () => {
+    expect(contextWindowForGlmModel("glm-5.4")).toBe(GLM_CONTEXT_WINDOW);
     expect(contextWindowForGlmModel("glm-5.3")).toBe(GLM_CONTEXT_WINDOW);
     expect(contextWindowForGlmModel("glm-5.2")).toBe(GLM_CONTEXT_WINDOW);
     expect(contextWindowForGlmModel("glm-5.3-flash")).toBe(GLM_CONTEXT_WINDOW);
@@ -306,7 +309,7 @@ describe("GLM multimodal translation (visionCapable flag)", () => {
     });
   });
 
-  test("visionCapable=false: image degrades to a text placeholder pointing at glm-5.3-flash", () => {
+  test("visionCapable=false: image degrades to a text placeholder pointing at a vision model", () => {
     const messages: ProviderMessage[] = [
       {
         role: "user",
@@ -403,7 +406,7 @@ describe("GLM multimodal translation (visionCapable flag)", () => {
 });
 
 describe("GlmProvider.complete (mocked)", () => {
-  test("posts thinking.effort mapped from opts.effort and parses nested cached_tokens usage", async () => {
+  test("posts reasoning_effort mapped from opts.effort and parses nested cached_tokens usage", async () => {
     process.env.GLM_API_KEY = "sk-test-xxx";
     const fetchMock = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
       expect(String(url)).toBe("https://open.bigmodel.cn/api/paas/v4/chat/completions");
@@ -413,7 +416,8 @@ describe("GlmProvider.complete (mocked)", () => {
         { role: "system", content: "sys" },
         { role: "user", content: "hi" },
       ]);
-      expect(body.thinking).toEqual({ type: "enabled", effort: "high" });
+      expect(body.thinking).toEqual({ type: "enabled" });
+      expect(body.reasoning_effort).toBe("high");
       expect(body.max_tokens).toBe(4096);
       return new Response(
         JSON.stringify({
@@ -502,13 +506,14 @@ describe("GlmProvider.complete (mocked)", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  test("unset effort defaults to thinking.effort:'low'", async () => {
+  test("unset effort defaults to reasoning_effort:'low'", async () => {
     process.env.GLM_API_KEY = "sk-test-xxx";
     const fetchMock = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
       const headers = (init?.headers ?? {}) as Record<string, string>;
       expect(headers.authorization).toBe("Bearer sk-test-xxx");
       const body = JSON.parse(String(init?.body));
-      expect(body.thinking).toEqual({ type: "enabled", effort: "low" });
+      expect(body.thinking).toEqual({ type: "enabled" });
+      expect(body.reasoning_effort).toBe("low");
       return new Response(
         JSON.stringify({
           choices: [

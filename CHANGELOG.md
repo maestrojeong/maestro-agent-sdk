@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.5.5] - 2026-12-22
+
+### Added
+
+- **GLM-5.4.** New `glm-5.4` model id with 1M context and native image input
+  (base64 `data:` URIs). Compaction uses `glm-5.3-flash`. It works through
+  `providerForModel`, the registry and the vision policy.
+
+### Changed
+
+- The `glm` and `glm-pro` aliases now resolve to `glm-5.4`. `glm-5.3` and
+  `glm-5.2` remain selectable by id.
+
+### Fixed
+
+- GLM effort had no effect: it was sent as `thinking.effort`, which the API
+  ignores, so requests ran at the default `max`. It is now sent as
+  `reasoning_effort`. Low and medium effort therefore reason noticeably less
+  than before.
+
 ## [0.5.4] - 2026-10-19
 
 ### Added
